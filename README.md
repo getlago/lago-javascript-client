@@ -59,6 +59,11 @@ This SDK uses the [Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/F
 
 Check the [Lago API reference](https://doc.getlago.com/docs/api/intro)
 
+### API v2 (beta)
+
+Use `ClientV2` to configure the API v2 client. The existing `Client` continues to use API v1.
+See the [API v2 guide](docs/api-v2.md) for configuration and error handling.
+
 ### Error handling
 
 Use the get `getLagoError<>()` utility function to extract the error object and TypeScript type:
