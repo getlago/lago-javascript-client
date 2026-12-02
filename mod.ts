@@ -105,3 +105,5 @@ export {
   LagoV2ResponseDecodeError,
 } from "./v2/mod.ts";
 export type { LagoClientV2Config, V2ErrorDetail } from "./v2/mod.ts";
+
+export * as V2 from "./openapi/v2.ts";
