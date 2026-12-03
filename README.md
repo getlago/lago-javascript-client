@@ -61,8 +61,16 @@ Check the [Lago API reference](https://doc.getlago.com/docs/api/intro)
 
 ### API v2 (beta)
 
-Use `ClientV2` to configure the API v2 client. The existing `Client` continues to use API v1.
-See the [API v2 guide](docs/api-v2.md) for configuration and error handling.
+Use `ClientV2` for API v2. The existing `Client` continues to use API v1.
+
+```typescript
+import { ClientV2 } from 'lago-javascript-client';
+
+const client = ClientV2('__YOUR_API_KEY__');
+const { data } = await client.customers.findAllCustomers({ limit: 20 });
+```
+
+See the [API v2 guide](docs/api-v2.md) for requests, pagination, draft contracts, and error handling.
 
 ### Error handling
 
@@ -131,6 +139,8 @@ Requires [Deno](https://deno.land/) and [Node.js >= 18](https://nodejs.org/en/)
 ```bash
 deno task generate:openapi
 ```
+
+The generation task builds both API versions. V2 uses a pinned OpenAPI revision.
 
 ### Run tests
 
