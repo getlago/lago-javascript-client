@@ -29,3 +29,5 @@ jobs:
         run: deno task build
       - name: Typecheck webhook types
         run: deno task typecheck
+      - name: Run mocked API v2 tests
+        run: deno test -A tests/v2_http.test.ts tests/v2_types.test.ts tests/v2_operations.test.ts tests/v2_api_responses.test.ts

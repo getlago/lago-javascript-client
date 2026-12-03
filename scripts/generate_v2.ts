@@ -3,7 +3,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { parse } from "https://deno.land/std@0.196.0/yaml/mod.ts";
 
-const revision = "da58e617cebd16c790cca833e5cf697eaa36a08a";
+const revision = "7991669dbcb1b97b6fa841b1e8114efe97d0a9b3";
 const url =
   `https://raw.githubusercontent.com/getlago/lago-openapi/${revision}/openapi-v2.yaml`;
 const response = Deno.args[0] ? null : await fetch(url);
@@ -16,53 +16,46 @@ const source = Deno.args[0]
 const specification = parse(source) as any;
 const schemas = specification.components.schemas;
 
-// Contract code is required by the deployed API but missing from this revision
-// of OpenAPI. Keep this correction local to v2 generation.
-const code = {
-  type: "string",
-  description: "Contract code. Required when creating a contract.",
-  example: "default",
-};
-schemas.ContractBaseInput.properties.code = code;
-schemas.ContractCreateInput.properties.contract.allOf.push({
-  type: "object",
-  properties: { code },
-  required: ["code"],
-});
-schemas.ContractObject.properties.code = {
-  ...code,
-  type: ["string", "null"],
-  description: "Contract code. Older contracts can have a null code.",
-};
-schemas.ContractObject.required.push("code");
-// Every documented contract member route uses ContractLookup, including
-// applied cards, phases, and current usage. Disambiguation remains optional.
-for (
-  const [path, item] of Object.entries(specification.paths) as [string, any][]
-) {
-  if (!path.startsWith("/contracts/{")) continue;
-  for (const operation of Object.values(item) as any[]) {
-    if (!operation.operationId) continue;
-    operation.parameters ??= [];
-    if (
-      !operation.parameters.some((parameter: any) =>
-        parameter.name === "contract_code"
-      )
-    ) {
-      operation.parameters.push({
-        name: "contract_code",
-        in: "query",
-        schema: { type: "string" },
-      });
-    }
+// Conditional validation is enforced by the API. Keep the declared field types
+// when the generator cannot express JSON Schema if/then constraints.
+for (const schema of Object.values(schemas) as any[]) {
+  if (schema.allOf) {
+    schema.allOf = schema.allOf.filter((part: any) => !part.if);
+    if (!schema.allOf.length) delete schema.allOf;
   }
+}
+
+// Flatten inherited properties and required lists together. Otherwise the
+// generator loses required fields declared in a separate allOf branch.
+function flattenAllOf(schema: any): any {
+  if (Array.isArray(schema)) return schema.map(flattenAllOf);
+  if (!schema || typeof schema !== "object") return schema;
+  const resolved = schema.allOf ? resolve(schema) : { ...schema };
+  if (
+    Array.isArray(resolved.type) && resolved.type.includes("array") &&
+    resolved.type.includes("null")
+  ) {
+    resolved.type = "array";
+    resolved.nullable = true;
+  }
+  return Object.fromEntries(
+    Object.entries(resolved).map(([key, value]) => [key, flattenAllOf(value)]),
+  );
+}
+for (const [name, schema] of Object.entries(schemas)) {
+  schemas[name] = flattenAllOf(schema);
 }
 
 // The generator renders `not` as `any & {...}`, erasing the useful field types.
 // Render the normal object, then express these forbidden properties as never.
 const forbidden = new Map<string, string>();
 for (
-  const name of ["RatePropertiesInput", "RatePropertiesObject", "RateTierInput"]
+  const name of [
+    "RatePropertiesInput",
+    "RatePropertiesObject",
+    "RateTierInput",
+    "CatalogWalletAppliesToInput",
+  ]
 ) {
   const schema = schemas[name];
   if (schema.not?.required?.length !== 1) {
@@ -198,7 +191,9 @@ for (
   for (const [method, operation] of Object.entries(item) as [string, any][]) {
     if (!operation.operationId) continue;
     const query: Record<string, unknown> = {};
-    for (const raw of operation.parameters ?? []) {
+    for (
+      const raw of [...(item.parameters ?? []), ...(operation.parameters ?? [])]
+    ) {
       const parameter = resolve(raw);
       if (parameter.in !== "query") continue;
       if (parameter.name === "limit") query.limit = 2;
