@@ -199,3 +199,9 @@ Privilege, entitlement, and wallet-alert lists return the complete collection wi
 
 Current usage contains totals for each rate card and a `segments` array with each segment's pricing, units, amount, and timestamps.
 Applied contract rate cards accept `billing_scope` (`cycle` or `segment`).
+
+## Response decoding and cancellation
+
+`LagoV2ResponseDecodeError` retains the response, status, URL, raw body, and parsing error when a successful response is not valid JSON.
+The client does not retry decoding failures. Check whether a create succeeded before retrying it.
+A trailing `/api/v1` in a base URL is replaced with `/api/v2`. Cancellation also interrupts rate-limit backoff.
