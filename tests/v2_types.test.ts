@@ -92,3 +92,43 @@ Deno.test("getLagoError preserves the inferred v2 error schema", async () => {
   // @ts-expect-error v2 uses details, not the legacy error_details field.
   void error.error_details;
 });
+
+Deno.test("v2 exposes segmented usage and typed wallet selectors", () => {
+  const segment: V2.RateCardUsageSegmentObject = {
+    rate_model: "standard",
+    rate_properties: { amount: "100.000000000001" },
+    units: "1.25",
+    events_count: 1,
+    amount_cents: 125,
+    from_datetime: "2022-04-29T08:59:51.123456Z",
+    to_datetime: "2022-04-30T08:59:51.123456Z",
+  };
+  const selector: V2.CatalogWalletSelectorObject = {
+    type: "product_filters",
+    code: "eu",
+    product_code: "api_requests",
+  };
+  assertEquals(segment.rate_properties.amount, "100.000000000001");
+  assertEquals(selector.product_code, "api_requests");
+
+  const privilege: V2.FeaturePrivilegeCreateInput = {
+    privilege: {
+      code: "tier",
+      value_type: "select",
+      // @ts-expect-error select options must be strings.
+      select_options: [123],
+    },
+  };
+  const invalidSelector: V2.CatalogWalletSelectorInput = {
+    type: "product",
+    code: "api_requests",
+    // @ts-expect-error the filter flag is a boolean, not a string.
+    with_product_filters: "false",
+  };
+  // @ts-expect-error billing_time is no longer a contract response field.
+  type RemovedBillingTime = V2.ContractObject["billing_time"];
+  void privilege;
+  void invalidSelector;
+  const removed: RemovedBillingTime = undefined;
+  void removed;
+});

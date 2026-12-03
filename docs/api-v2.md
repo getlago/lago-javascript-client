@@ -1,7 +1,7 @@
 # API v2 (beta)
 
-The v2 client supports all 156 operations in the [OpenAPI specification at commit
-da58e61](https://github.com/getlago/lago-openapi/blob/da58e617cebd16c790cca833e5cf697eaa36a08a/openapi-v2.yaml).
+The v2 client supports all 210 operations in the [OpenAPI specification at commit
+7991669](https://github.com/getlago/lago-openapi/blob/7991669dbcb1b97b6fa841b1e8114efe97d0a9b3/openapi-v2.yaml).
 Use an organization with the product catalog enabled and an API key with the required resource permissions.
 
 ## Configure the client
@@ -165,8 +165,7 @@ exposes the v2 error `code`, `details`, `response`, and request `url`.
 
 The existing build generates both API clients. V2 generation is pinned to the specification revision above.
 Generated files remain under the ignored `openapi/` directory, following the v1 convention.
-The generator includes the backend's contract-code rules, which are missing from the pinned specification,
-and preserves forbidden pricing properties in the generated types.
+The generator preserves required contract fields, nullable arrays, and forbidden pricing properties in the generated types.
 
 ```bash
 deno task build
@@ -175,3 +174,28 @@ deno test tests/v2_http.test.ts tests/v2_operations.test.ts tests/v2_types.test.
 ```
 
 These tests use mocked HTTP responses and do not require a running API server.
+
+## Features, entitlements, wallets, and alerts
+
+```typescript
+await client.features.findFeature("analytics", { "expands[]": ["privileges"] });
+await client.planEntitlements.replacePlanEntitlements("standard", {
+  entitlements: { analytics: { seats: 10 } },
+});
+await client.contractEntitlements.updateContractEntitlements(
+  "contract-123",
+  { entitlements: { analytics: { seats: 20 } } },
+  { contract_code: "annual" },
+);
+await client.contractWalletTransactions.findAllContractWalletTransactions(
+  "contract-123", "prepaid", { contract_code: "annual" },
+);
+```
+
+Plan and contract wallets support create, retrieve, update, and delete operations. Wallet transactions are read-only.
+Wallet operations require catalog wallets to be enabled for the organization.
+Contract alerts and plan/contract wallet alerts have separate resource accessors. Contract usage alerts monitor all contract versions sharing an external identifier; they do not accept `contract_code`.
+Privilege, entitlement, and wallet-alert lists return the complete collection without cursor metadata. Wallet, transaction, feature, and contract-alert lists use cursor pagination.
+
+Current usage contains totals for each rate card and a `segments` array with each segment's pricing, units, amount, and timestamps.
+Applied contract rate cards accept `billing_scope` (`cycle` or `segment`).
