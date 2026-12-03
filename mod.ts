@@ -1,5 +1,6 @@
 // deno-lint-ignore-file no-explicit-any
 import { Api, ApiConfig, HttpResponse } from "./openapi/client.ts";
+import { LagoV2RateLimitError } from "./v2/http_client.ts";
 import { createRateLimitFetch } from "./rate_limit_fetch.ts";
 import type { RateLimitFetchConfig } from "./rate_limit_fetch.ts";
 
@@ -51,7 +52,12 @@ function isResponse(value: any): value is Response {
   );
 }
 
-export async function getLagoError<T>(error: any) {
+export async function getLagoError<T>(
+  error: any,
+): Promise<ExtractLagoError<T>> {
+  if (error instanceof LagoV2RateLimitError) {
+    return getLagoError<T>(error.response);
+  }
   if (isResponse(error)) {
     if (!error.bodyUsed) {
       const errorJson = await error.json() as ExtractLagoError<T>;
@@ -91,3 +97,11 @@ export type {
   LagoWebhookType,
   WebhookOf,
 } from "./webhook_types.ts";
+
+// API v2
+export {
+  ClientV2,
+  LagoV2RateLimitError,
+  LagoV2ResponseDecodeError,
+} from "./v2/mod.ts";
+export type { LagoClientV2Config, V2ErrorDetail } from "./v2/mod.ts";
