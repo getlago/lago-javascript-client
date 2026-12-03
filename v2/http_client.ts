@@ -40,6 +40,20 @@ export class LagoV2RateLimitError extends LagoRateLimitError {
   }
 }
 
+export class LagoV2ResponseDecodeError extends Error {
+  readonly status: number;
+  constructor(
+    readonly response: Response,
+    readonly url: string,
+    readonly body: string,
+    readonly cause: unknown,
+  ) {
+    super("Could not decode API v2 response");
+    this.name = "LagoV2ResponseDecodeError";
+    this.status = response.status;
+  }
+}
+
 export function encodePathSegment(value: unknown): string {
   if (value === undefined || value === null || String(value) === "") {
     throw new TypeError("Path identifiers must not be empty");
@@ -49,7 +63,7 @@ export function encodePathSegment(value: unknown): string {
 
 function baseUrl(value = "https://api.getlago.com"): string {
   const url = value.replace(/\/+$/, "");
-  return url.endsWith("/api/v2") ? url : `${url}/api/v2`;
+  return `${url.replace(/\/api\/v[12]$/, "")}/api/v2`;
 }
 
 function queryString(query: Record<string, unknown> = {}): string {
@@ -79,13 +93,15 @@ function mergeHeaders(...values: (HeadersInit | undefined)[]): Headers {
   return result;
 }
 
-async function jsonOrText(response: Response): Promise<unknown> {
+async function jsonOrText(response: Response, url: string): Promise<unknown> {
   const text = await response.text();
   if (!text.trim()) return null;
   try {
     return JSON.parse(text);
   } catch (error) {
-    if (response.ok) throw error;
+    if (response.ok) {
+      throw new LagoV2ResponseDecodeError(response, url, text, error);
+    }
     return text;
   }
 }
@@ -154,7 +170,7 @@ export class V2HttpClient<SecurityDataType = unknown> {
       if (response.status === 429) {
         lastRateLimitResponse = Object.assign(response, {
           data: null,
-          error: await jsonOrText(response),
+          error: await jsonOrText(response, url),
         });
       }
       return response;
@@ -183,7 +199,7 @@ export class V2HttpClient<SecurityDataType = unknown> {
       }) as HttpResponse<T, E>;
       const format = options.format ?? "json";
       const value = !response.ok || format === "json"
-        ? await jsonOrText(response)
+        ? await jsonOrText(response, url)
         : await response[format]();
       if (!response.ok) {
         result.error = value as E;

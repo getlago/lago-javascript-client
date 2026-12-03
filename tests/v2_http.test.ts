@@ -8,6 +8,7 @@ import {
   getLagoError,
   LagoRateLimitError,
   LagoV2RateLimitError,
+  LagoV2ResponseDecodeError,
 } from "../mod.ts";
 import { encodePathSegment } from "../v2/http_client.ts";
 
@@ -29,6 +30,7 @@ Deno.test("v2 server configuration supports cloud hosts and custom prefixes", ()
     const baseUrl of [
       "https://api.eu.getlago.com/",
       "https://api.eu.getlago.com/api/v2/",
+      "https://api.eu.getlago.com/api/v1/",
     ]
   ) {
     assertEquals(
@@ -193,7 +195,7 @@ for (const retry of [false, true]) {
     const client = ClientV2("key", {
       rateLimitRetry: {
         retryOnRateLimit: retry,
-        maxRetries: retry ? 1 : 0,
+        maxRetries: retry ? 1 : 3,
         maxRetryDelay: 0,
       },
       customFetch: mockFetch(() => {
@@ -292,4 +294,53 @@ Deno.test("v2 cancellation tokens abort a pending request", async () => {
   });
   client.abortRequest("test");
   await assertRejects(() => request, DOMException, "Aborted");
+});
+
+Deno.test("v2 decoding errors retain the successful HTTP response without retrying", async () => {
+  let calls = 0;
+  const client = ClientV2("key", {
+    customFetch: mockFetch(() => {
+      calls++;
+      return new Response("not JSON", {
+        headers: { "x-request-id": "request-1" },
+      });
+    }),
+  });
+  const error = await assertRejects(
+    () => client.request({ path: "/items", method: "POST" }),
+    LagoV2ResponseDecodeError,
+  );
+  assertEquals(error.status, 200);
+  assertEquals(error.url, "https://api.getlago.com/api/v2/items");
+  assertEquals(error.body, "not JSON");
+  assertEquals(error.response.headers.get("x-request-id"), "request-1");
+  assertEquals(error.cause instanceof SyntaxError, true);
+  assertEquals(calls, 1);
+});
+
+Deno.test("v2 cancellation interrupts rate limit backoff", async () => {
+  let calls = 0;
+  const controller = new AbortController();
+  const client = ClientV2("key", {
+    customFetch: mockFetch(() => {
+      calls++;
+      setTimeout(() => controller.abort(), 0);
+      return jsonResponse({ code: "rate_limit_exceeded" }, {
+        status: 429,
+        headers: { "x-ratelimit-reset": "20" },
+      });
+    }),
+  });
+  const started = Date.now();
+  await assertRejects(
+    () =>
+      client.request({
+        path: "/items",
+        method: "GET",
+        signal: controller.signal,
+      }),
+    DOMException,
+  );
+  assertEquals(calls, 1);
+  assertEquals(Date.now() - started < 2000, true);
 });

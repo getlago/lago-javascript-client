@@ -13,5 +13,8 @@ export const ClientV2 = (
   return api;
 };
 
-export { LagoV2RateLimitError } from "./http_client.ts";
+export {
+  LagoV2RateLimitError,
+  LagoV2ResponseDecodeError,
+} from "./http_client.ts";
 export type { LagoClientV2Config, V2ErrorDetail } from "./http_client.ts";

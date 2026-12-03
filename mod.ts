@@ -52,7 +52,9 @@ function isResponse(value: any): value is Response {
   );
 }
 
-export async function getLagoError<T>(error: any): Promise<ExtractLagoError<T>> {
+export async function getLagoError<T>(
+  error: any,
+): Promise<ExtractLagoError<T>> {
   if (error instanceof LagoV2RateLimitError) {
     return getLagoError<T>(error.response);
   }
@@ -97,5 +99,9 @@ export type {
 } from "./webhook_types.ts";
 
 // API v2
-export { ClientV2, LagoV2RateLimitError } from "./v2/mod.ts";
+export {
+  ClientV2,
+  LagoV2RateLimitError,
+  LagoV2ResponseDecodeError,
+} from "./v2/mod.ts";
 export type { LagoClientV2Config, V2ErrorDetail } from "./v2/mod.ts";

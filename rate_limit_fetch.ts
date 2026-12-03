@@ -74,7 +74,11 @@ export function createRateLimitFetch(
 
           // Wait before retry
           const waitMs = getWaitTime(error, attempt, maxRetryDelay);
-          await sleep(waitMs);
+          await sleep(
+            waitMs,
+            init?.signal ??
+              (input instanceof Request ? input.signal : undefined),
+          );
           continue; // Retry
         }
 
@@ -92,8 +96,8 @@ export function createRateLimitFetch(
           throw error; // Not a rate limit error, rethrow immediately
         }
 
-        if (attempt === maxRetries) {
-          throw error; // Max retries reached
+        if (!retryOnRateLimit || attempt === maxRetries) {
+          throw error; // Retries disabled or exhausted
         }
 
         // Will retry on next iteration
@@ -168,6 +172,21 @@ function getWaitTime(
 /**
  * Sleep for a specified number of milliseconds
  */
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+function sleep(ms: number, signal?: AbortSignal | null): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason ?? new DOMException("Aborted", "AbortError"));
+      return;
+    }
+    const abort = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", abort);
+      reject(signal?.reason ?? new DOMException("Aborted", "AbortError"));
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", abort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", abort, { once: true });
+  });
 }
