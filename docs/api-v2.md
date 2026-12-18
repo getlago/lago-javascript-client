@@ -1,7 +1,7 @@
 # API v2 (beta)
 
-The v2 client supports all 210 operations in the [OpenAPI specification at commit
-7991669](https://github.com/getlago/lago-openapi/blob/7991669dbcb1b97b6fa841b1e8114efe97d0a9b3/openapi-v2.yaml).
+The v2 client supports all 214 operations in the [OpenAPI specification at commit
+f7f2ba8](https://github.com/getlago/lago-openapi/blob/f7f2ba815999a429775bcd654ea96a7220df09d2/openapi-v2.yaml).
 Use an organization with the product catalog enabled and an API key with the required resource permissions.
 
 ## Configure the client
@@ -179,13 +179,12 @@ These tests use mocked HTTP responses and do not require a running API server.
 
 ```typescript
 await client.features.findFeature("analytics", { "expands[]": ["privileges"] });
-await client.planEntitlements.replacePlanEntitlements("standard", {
-  entitlements: { analytics: { seats: 10 } },
+await client.planEntitlements.createPlanEntitlement("standard", {
+  entitlement: { feature_code: "analytics", values: [{ privilege_code: "seats", value: 10 }] },
 });
-await client.contractEntitlements.updateContractEntitlements(
-  "contract-123",
-  { entitlements: { analytics: { seats: 20 } } },
-  { contract_code: "annual" },
+await client.planEntitlements.findAllPlanEntitlements("standard", { limit: 50 });
+await client.contractEntitlements.updateContractEntitlementValue(
+  "contract-123", "analytics", "seats", { value: 20 }, { contract_code: "annual" },
 );
 await client.contractWalletTransactions.findAllContractWalletTransactions(
   "contract-123", "prepaid", { contract_code: "annual" },
