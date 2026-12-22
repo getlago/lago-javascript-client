@@ -200,6 +200,7 @@ export const responses: {
       "external_customer_id": "customer-123",
       "name": "Annual contract",
       "plan_code": "standard",
+      "sync_from_plan": true,
       "status": "active",
       "consolidate_invoice": false,
       "purchase_order_number": null,

@@ -7,7 +7,7 @@ import type { HttpResponse } from "../mod.ts";
 import { contracts } from "../openapi/v2_contracts.ts";
 
 Deno.test("v2 covers the complete pinned specification", () => {
-  assertEquals(V2.OPENAPI_REVISION, "f7f2ba815999a429775bcd654ea96a7220df09d2");
+  assertEquals(V2.OPENAPI_REVISION, "79c7143f993cca3951806f1229f8ddb32aa205b4");
   assertEquals(contracts.length, 214);
   assertEquals(new Set(contracts.map((item) => item.operationId)).size, 214);
 });

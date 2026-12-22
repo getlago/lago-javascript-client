@@ -1,7 +1,7 @@
 # API v2 (beta)
 
 The v2 client supports all 214 operations in the [OpenAPI specification at commit
-f7f2ba8](https://github.com/getlago/lago-openapi/blob/f7f2ba815999a429775bcd654ea96a7220df09d2/openapi-v2.yaml).
+79c7143](https://github.com/getlago/lago-openapi/blob/79c7143f993cca3951806f1229f8ddb32aa205b4/openapi-v2.yaml).
 Use an organization with the product catalog enabled and an API key with the required resource permissions.
 
 ## Configure the client
