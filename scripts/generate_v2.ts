@@ -3,7 +3,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { parse } from "https://deno.land/std@0.196.0/yaml/mod.ts";
 
-const revision = "7991669dbcb1b97b6fa841b1e8114efe97d0a9b3";
+const revision = "79c7143f993cca3951806f1229f8ddb32aa205b4";
 const url =
   `https://raw.githubusercontent.com/getlago/lago-openapi/${revision}/openapi-v2.yaml`;
 const response = Deno.args[0] ? null : await fetch(url);
